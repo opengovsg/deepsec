@@ -20,6 +20,7 @@ vi.mock("@vercel/oidc", () => ({
 
 import {
   applyAiGatewayDefaults,
+  applyPairDefaults,
   assertAgentCredential,
   assertSandboxCredential,
 } from "../preflight.js";
@@ -69,6 +70,7 @@ describe("assertAgentCredential", () => {
     expect(() => assertAgentCredential("claude-agent-sdk")).toThrow(/--agent claude/);
     expect(() => assertAgentCredential("claude-agent-sdk")).toThrow(/ANTHROPIC_AUTH_TOKEN/);
     expect(() => assertAgentCredential("claude-agent-sdk")).toThrow(/AI_GATEWAY_API_KEY/);
+    expect(() => assertAgentCredential("claude-agent-sdk")).toThrow(/PAIR_API_KEY/);
     expect(() => assertAgentCredential("claude-agent-sdk")).toThrow(
       /https:\/\/github\.com\/vercel-labs\/deepsec\/blob\/main\/docs\/vercel-setup\.md/,
     );
@@ -256,5 +258,74 @@ describe("applyAiGatewayDefaults", () => {
     expect(process.env.AI_GATEWAY_API_KEY).toBe("gw-key");
     expect(process.env.ANTHROPIC_AUTH_TOKEN).toBe("gw-key");
     expect(process.env.OPENAI_API_KEY).toBe("gw-key");
+  });
+});
+
+describe("applyPairDefaults", () => {
+  let saved: Record<string, string | undefined>;
+  beforeEach(() => {
+    saved = {
+      PAIR_API_KEY: process.env.PAIR_API_KEY,
+      ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_AUTH_TOKEN,
+      ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL,
+      AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
+      OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+      OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
+    };
+    for (const k of Object.keys(saved)) delete process.env[k];
+  });
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+
+  it("does nothing when PAIR_API_KEY is unset", () => {
+    applyPairDefaults();
+    expect(process.env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+    expect(process.env.ANTHROPIC_BASE_URL).toBeUndefined();
+  });
+
+  it("populates Anthropic vars from PAIR_API_KEY", () => {
+    process.env.PAIR_API_KEY = "pair-key";
+    applyPairDefaults();
+    expect(process.env.ANTHROPIC_AUTH_TOKEN).toBe("pair-key");
+    expect(process.env.ANTHROPIC_BASE_URL).toBe("https://engine.pair.gov.sg/");
+  });
+
+  it("does not touch OpenAI vars (PAIR is Anthropic-shape only)", () => {
+    process.env.PAIR_API_KEY = "pair-key";
+    applyPairDefaults();
+    expect(process.env.OPENAI_API_KEY).toBeUndefined();
+    expect(process.env.OPENAI_BASE_URL).toBeUndefined();
+  });
+
+  it("does not overwrite an explicit ANTHROPIC_AUTH_TOKEN", () => {
+    process.env.PAIR_API_KEY = "pair-key";
+    process.env.ANTHROPIC_AUTH_TOKEN = "explicit-anthropic";
+    applyPairDefaults();
+    expect(process.env.ANTHROPIC_AUTH_TOKEN).toBe("explicit-anthropic");
+    expect(process.env.ANTHROPIC_BASE_URL).toBe("https://engine.pair.gov.sg/");
+  });
+
+  it("does not overwrite an explicit ANTHROPIC_BASE_URL", () => {
+    process.env.PAIR_API_KEY = "pair-key";
+    process.env.ANTHROPIC_BASE_URL = "https://api.anthropic.com";
+    applyPairDefaults();
+    expect(process.env.ANTHROPIC_BASE_URL).toBe("https://api.anthropic.com");
+    expect(process.env.ANTHROPIC_AUTH_TOKEN).toBe("pair-key");
+  });
+
+  it("wins over applyAiGatewayDefaults when run first and both vars set", async () => {
+    process.env.PAIR_API_KEY = "pair-key";
+    process.env.AI_GATEWAY_API_KEY = "gw-key";
+    applyPairDefaults();
+    await applyAiGatewayDefaults();
+    // PAIR populated the Anthropic side first; gateway only filled in OpenAI.
+    expect(process.env.ANTHROPIC_AUTH_TOKEN).toBe("pair-key");
+    expect(process.env.ANTHROPIC_BASE_URL).toBe("https://engine.pair.gov.sg/");
+    expect(process.env.OPENAI_API_KEY).toBe("gw-key");
+    expect(process.env.OPENAI_BASE_URL).toBe("https://ai-gateway.vercel.sh/v1");
   });
 });
