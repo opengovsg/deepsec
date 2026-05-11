@@ -14,7 +14,7 @@ analyzed and only investigating the rest.
 
 ### Option 1 — Use this fork (with OpenGovSG PAIR support)
 
-This fork ships a `PAIR_API_KEY` shortcut so the Claude Agent SDK can be
+This fork ships a `DEEPSEC_PAIR_API_KEY` shortcut so the Claude Agent SDK can be
 pointed at `https://engine.pair.gov.sg/`. Required if you want to scan
 with PAIR-hosted models like `claude-opus-4-6-v1:rsn`; the upstream npm
 package doesn't have it yet.
@@ -30,7 +30,7 @@ pnpm install
 # is the relative path to the code you want to scan (e.g. `../my-app`).
 # An entry for `deepsec` is checked in by default — replace or add alongside.
 
-echo "PAIR_API_KEY=<your pair key>" > .env.local
+echo "DEEPSEC_PAIR_API_KEY=<your pair key>" > .env.local
 ```
 
 Then jump straight to the coding-agent bootstrap below.
@@ -109,13 +109,13 @@ For real scans, pick one of:
 
 ```
 # OpenGovSG PAIR (Claude only, this fork)
-PAIR_API_KEY=...
+DEEPSEC_PAIR_API_KEY=...
 
 # Vercel AI Gateway (Claude + Codex)
 AI_GATEWAY_API_KEY=vck_...
 ```
 
-`PAIR_API_KEY` expands at startup into `ANTHROPIC_AUTH_TOKEN` +
+`DEEPSEC_PAIR_API_KEY` expands at startup into `ANTHROPIC_AUTH_TOKEN` +
 `ANTHROPIC_BASE_URL=https://engine.pair.gov.sg/`, and runs before the
 AI Gateway expansion so it wins for Claude traffic when both are set.
 

@@ -82,7 +82,7 @@ export async function applyAiGatewayDefaults(): Promise<void> {
 }
 
 /**
- * If the user set `PAIR_API_KEY`, route the Claude Agent SDK at the OpenGovSG
+ * If the user set `DEEPSEC_PAIR_API_KEY`, route the Claude Agent SDK at the OpenGovSG
  * PAIR endpoint with that key. Mirrors `applyAiGatewayDefaults` — fills in
  * `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` when neither is already set.
  * Codex/OpenAI vars are untouched because PAIR is Anthropic-shape only.
@@ -92,7 +92,7 @@ export async function applyAiGatewayDefaults(): Promise<void> {
  * untouched for the codex side.
  */
 export function applyPairDefaults(): void {
-  const key = process.env.PAIR_API_KEY;
+  const key = process.env.DEEPSEC_PAIR_API_KEY;
   if (!key) return;
   if (!process.env.ANTHROPIC_AUTH_TOKEN) process.env.ANTHROPIC_AUTH_TOKEN = key;
   if (!process.env.ANTHROPIC_BASE_URL) process.env.ANTHROPIC_BASE_URL = PAIR_ANTHROPIC_BASE_URL;
@@ -205,7 +205,7 @@ export function assertAgentCredential(
   throw new Error(
     `Missing AI credentials for --agent ${displayAgent}.\n` +
       `\n` +
-      `  Add to .env.local:    AI_GATEWAY_API_KEY=vck_…   (or ANTHROPIC_AUTH_TOKEN=…, or PAIR_API_KEY=…)\n` +
+      `  Add to .env.local:    AI_GATEWAY_API_KEY=vck_…   (or ANTHROPIC_AUTH_TOKEN=…, or DEEPSEC_PAIR_API_KEY=…)\n` +
       `  Setup: ${SETUP_DOC_URL}`,
   );
 }
