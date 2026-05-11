@@ -12,6 +12,37 @@ analyzed and only investigating the rest.
 
 ## Get started
 
+### Option 1 — Use this fork (with OpenGovSG PAIR support)
+
+This fork ships a `PAIR_API_KEY` shortcut so the Claude Agent SDK can be
+pointed at `https://engine.pair.gov.sg/`. Required if you want to scan
+with PAIR-hosted models like `claude-opus-4-6-v1:rsn`; the upstream npm
+package doesn't have it yet.
+
+From the parent directory of the repo you want to scan:
+
+```bash
+git clone https://github.com/opengovsg/deepsec.git .deepsec
+cd .deepsec
+pnpm install
+
+# Point at your target repo: edit deepsec.config.ts so `projects[0].root`
+# is the relative path to the code you want to scan (e.g. `../my-app`).
+# An entry for `deepsec` is checked in by default — replace or add alongside.
+
+echo "PAIR_API_KEY=<your pair key>" > .env.local
+```
+
+Then jump straight to the coding-agent bootstrap below.
+
+When running scan / process / revalidate, pin the PAIR model:
+
+```bash
+pnpm deepsec process --project-id <id> --agent claude --model claude-opus-4-6-v1:rsn
+```
+
+### Option 2 — Use the upstream npm package
+
 Navigate to the root of the repository that you want to scan, then:
 
 ```bash
@@ -21,6 +52,8 @@ pnpm install           # installs deepsec from npm
 
 # Proceed as instructed by `init` output
 ```
+
+### Bootstrap with a coding agent
 
 Now have your coding agent bootstrap your installation. Open the agent of choice
 and prompt:
@@ -72,19 +105,24 @@ When running locally, `deepsec` falls back to your existing `claude` /
 (Claude Pro/Max, ChatGPT Plus) are useful for evaluating deepsec but
 generally don't have enough headroom for full repo scans.
 
-For real scans, use Vercel AI Gateway. One key covers both Claude and
-Codex, and the gateway's default quotas are sized for highly concurrent
-research.
+For real scans, pick one of:
 
 ```
+# OpenGovSG PAIR (Claude only, this fork)
+PAIR_API_KEY=...
+
+# Vercel AI Gateway (Claude + Codex)
 AI_GATEWAY_API_KEY=vck_...
 ```
 
-See [docs/vercel-setup.md](docs/vercel-setup.md) for getting a key and
-for the Vercel Sandbox setup. To bypass the gateway, set
-`ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` (or the OpenAI pair)
-explicitly. Explicit values always win over the `AI_GATEWAY_API_KEY`
-expansion.
+`PAIR_API_KEY` expands at startup into `ANTHROPIC_AUTH_TOKEN` +
+`ANTHROPIC_BASE_URL=https://engine.pair.gov.sg/`, and runs before the
+AI Gateway expansion so it wins for Claude traffic when both are set.
+
+For AI Gateway, see [docs/vercel-setup.md](docs/vercel-setup.md) for
+getting a key and for the Vercel Sandbox setup. To bypass the
+shortcuts, set `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` (or the
+OpenAI pair) explicitly — explicit values always win.
 
 If a `process` or `revalidate` run halts because the upstream credential
 ran out of quota or credits, deepsec stops gracefully and tells you
