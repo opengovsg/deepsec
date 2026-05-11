@@ -1,7 +1,7 @@
 import type { Severity } from "@deepsec/core";
 import { readProjectConfig } from "@deepsec/core";
 import { revalidate } from "@deepsec/processor";
-import { defaultModelForAgent } from "../agent-defaults.js";
+import { resolveModel } from "../agent-defaults.js";
 import { BOLD, CYAN, DIM, GREEN, RED, RESET, YELLOW } from "../formatters.js";
 import { assertAgentCredential } from "../preflight.js";
 import { renderQuotaMessage } from "../quota-message.js";
@@ -73,7 +73,7 @@ export async function revalidateCommand(opts: {
   const projectId = resolveProjectId(opts.projectId);
   const _project = readProjectConfig(projectId);
   const agentType = resolveAgentType(opts.agent);
-  const model = opts.model ?? defaultModelForAgent(agentType);
+  const model = resolveModel(opts.model, agentType);
   const minSeverity = opts.minSeverity as Severity | undefined;
   const onlySlugs = parseCsv(opts.onlySlugs);
   const skipSlugs = parseCsv(opts.skipSlugs);

@@ -1,4 +1,4 @@
-import { defaultModelForAgent } from "../agent-defaults.js";
+import { resolveModel } from "../agent-defaults.js";
 import { BOLD, CYAN, DIM, GREEN, RED, RESET } from "../formatters.js";
 import { assertAgentCredential, assertSandboxCredential } from "../preflight.js";
 import { resolveAgentType } from "../resolve-agent-type.js";
@@ -74,7 +74,7 @@ function buildConfig(
     concurrency,
     batchSize: parseInt(extractFlag(args, "--batch-size") ?? "5", 10) || 5,
     agentType,
-    model: extractFlag(args, "--model") ?? defaultModelForAgent(agentType),
+    model: resolveModel(extractFlag(args, "--model"), agentType),
     snapshotId: opts.snapshotId,
     saveSnapshot: opts.saveSnapshot ?? false,
     keepAlive: opts.keepAlive ?? false,

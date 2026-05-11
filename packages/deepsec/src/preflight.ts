@@ -25,6 +25,10 @@ const SETUP_DOC_URL = "https://github.com/vercel-labs/deepsec/blob/main/docs/ver
 const GATEWAY_ANTHROPIC_BASE_URL = "https://ai-gateway.vercel.sh";
 const GATEWAY_OPENAI_BASE_URL = "https://ai-gateway.vercel.sh/v1";
 
+// OpenGovSG PAIR endpoint. Speaks the Anthropic Messages API, so the Claude
+// Agent SDK can talk to it unchanged once ANTHROPIC_BASE_URL is pointed here.
+const PAIR_ANTHROPIC_BASE_URL = "https://engine.pair.gov.sg/";
+
 // Refresh the OIDC token if it would expire within the next hour. Bounds the
 // risk that a token resolved at CLI startup expires mid-run — sandbox jobs
 // and long process/revalidate runs routinely take longer than a few minutes,
@@ -75,6 +79,23 @@ export async function applyAiGatewayDefaults(): Promise<void> {
   if (!process.env.OPENAI_API_KEY) process.env.OPENAI_API_KEY = key;
   if (!process.env.ANTHROPIC_BASE_URL) process.env.ANTHROPIC_BASE_URL = GATEWAY_ANTHROPIC_BASE_URL;
   if (!process.env.OPENAI_BASE_URL) process.env.OPENAI_BASE_URL = GATEWAY_OPENAI_BASE_URL;
+}
+
+/**
+ * If the user set `DEEPSEC_PAIR_API_KEY`, route the Claude Agent SDK at the OpenGovSG
+ * PAIR endpoint with that key. Mirrors `applyAiGatewayDefaults` — fills in
+ * `ANTHROPIC_AUTH_TOKEN` + `ANTHROPIC_BASE_URL` when neither is already set.
+ * Codex/OpenAI vars are untouched because PAIR is Anthropic-shape only.
+ *
+ * Call this BEFORE `applyAiGatewayDefaults` at CLI startup so a user with
+ * both vars set gets PAIR routing (more specific) and the gateway vars stay
+ * untouched for the codex side.
+ */
+export function applyPairDefaults(): void {
+  const key = process.env.DEEPSEC_PAIR_API_KEY;
+  if (!key) return;
+  if (!process.env.ANTHROPIC_AUTH_TOKEN) process.env.ANTHROPIC_AUTH_TOKEN = key;
+  if (!process.env.ANTHROPIC_BASE_URL) process.env.ANTHROPIC_BASE_URL = PAIR_ANTHROPIC_BASE_URL;
 }
 
 function isCodex(agentType: string | undefined): boolean {
@@ -184,7 +205,7 @@ export function assertAgentCredential(
   throw new Error(
     `Missing AI credentials for --agent ${displayAgent}.\n` +
       `\n` +
-      `  Add to .env.local:    AI_GATEWAY_API_KEY=vck_…   (or ANTHROPIC_AUTH_TOKEN=…)\n` +
+      `  Add to .env.local:    AI_GATEWAY_API_KEY=vck_…   (or ANTHROPIC_AUTH_TOKEN=…, or DEEPSEC_PAIR_API_KEY=…)\n` +
       `  Setup: ${SETUP_DOC_URL}`,
   );
 }

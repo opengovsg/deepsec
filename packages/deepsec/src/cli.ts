@@ -19,7 +19,7 @@ import { scanCommand } from "./commands/scan.js";
 import { statusCommand } from "./commands/status.js";
 import { triageCommand } from "./commands/triage.js";
 import { loadConfig } from "./load-config.js";
-import { applyAiGatewayDefaults } from "./preflight.js";
+import { applyAiGatewayDefaults, applyPairDefaults } from "./preflight.js";
 import { getDeepsecVersion } from "./version.js";
 
 const program = new Command();
@@ -368,6 +368,11 @@ process.on("unhandledRejection", printFatal);
 process.on("uncaughtException", printFatal);
 
 async function main() {
+  // Expand DEEPSEC_PAIR_API_KEY → ANTHROPIC_AUTH_TOKEN + ANTHROPIC_BASE_URL first.
+  // PAIR is a more specific route than AI Gateway; running it first means a
+  // user with both vars set gets PAIR for Claude traffic and the gateway
+  // fallback only fills in the OpenAI side.
+  applyPairDefaults();
   // Expand AI_GATEWAY_API_KEY (or fall back to a Vercel OIDC token) into
   // the per-SDK env vars before any command handler instantiates an agent.
   // Must run before loadConfig in case the user's deepsec.config.ts reads

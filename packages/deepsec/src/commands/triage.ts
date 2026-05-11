@@ -1,6 +1,7 @@
 import type { Severity } from "@deepsec/core";
 import { readProjectConfig } from "@deepsec/core";
 import { triage } from "@deepsec/processor";
+import { isPairActive, PAIR_MODEL } from "../agent-defaults.js";
 import { BOLD, CYAN, DIM, GREEN, RED, RESET, YELLOW } from "../formatters.js";
 import { assertAgentCredential } from "../preflight.js";
 import { resolveProjectId } from "../resolve-project-id.js";
@@ -16,7 +17,24 @@ export async function triageCommand(opts: {
   const projectId = resolveProjectId(opts.projectId);
   readProjectConfig(projectId);
   const severity = (opts.severity ?? "MEDIUM") as Severity;
-  const model = opts.model ?? "claude-sonnet-4-6";
+  // Two paths:
+  //   PAIR mode (DEEPSEC_PAIR_API_KEY set)  → force PAIR_MODEL; PAIR only
+  //                                           serves that one id, so any
+  //                                           --model would 404 upstream.
+  //   non-PAIR mode (AI Gateway / direct)   → keep upstream's sonnet
+  //                                           default; cheaper, and
+  //                                           triage doesn't read code.
+  let model: string;
+  if (isPairActive()) {
+    if (opts.model && opts.model !== PAIR_MODEL) {
+      console.warn(
+        `[deepsec] DEEPSEC_PAIR_API_KEY is set — ignoring --model ${opts.model} and using ${PAIR_MODEL}.`,
+      );
+    }
+    model = PAIR_MODEL;
+  } else {
+    model = opts.model ?? "claude-sonnet-4-6";
+  }
 
   // Triage uses Anthropic directly — no codex path here.
   assertAgentCredential("claude-agent-sdk");

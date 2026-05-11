@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getDataRoot, readProjectConfig } from "@deepsec/core";
-import { defaultModelForAgent } from "../agent-defaults.js";
+import { resolveModel } from "../agent-defaults.js";
 import { BOLD, CYAN, DIM, GREEN, RED, RESET, YELLOW } from "../formatters.js";
 import { assertAgentCredential, assertSandboxCredential } from "../preflight.js";
 import { resolveAgentType } from "../resolve-agent-type.js";
@@ -201,7 +201,7 @@ export async function sandboxAllCommand(
       concurrency,
       batchSize: parseInt(extractFlag(passthrough, "--batch-size") ?? "5", 10) || 5,
       agentType,
-      model: extractFlag(passthrough, "--model") ?? defaultModelForAgent(agentType),
+      model: resolveModel(extractFlag(passthrough, "--model"), agentType),
       snapshotId: undefined,
       saveSnapshot: false,
       keepAlive: false,
