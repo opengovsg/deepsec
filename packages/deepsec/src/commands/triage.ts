@@ -17,8 +17,13 @@ export async function triageCommand(opts: {
   const projectId = resolveProjectId(opts.projectId);
   readProjectConfig(projectId);
   const severity = (opts.severity ?? "MEDIUM") as Severity;
-  // PAIR only serves the one model id; the non-PAIR default stays on
-  // sonnet (cheaper, sufficient for triage's no-code-reading workload).
+  // Two paths:
+  //   PAIR mode (DEEPSEC_PAIR_API_KEY set)  → force PAIR_MODEL; PAIR only
+  //                                           serves that one id, so any
+  //                                           --model would 404 upstream.
+  //   non-PAIR mode (AI Gateway / direct)   → keep upstream's sonnet
+  //                                           default; cheaper, and
+  //                                           triage doesn't read code.
   let model: string;
   if (isPairActive()) {
     if (opts.model && opts.model !== PAIR_MODEL) {
