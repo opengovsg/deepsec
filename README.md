@@ -44,10 +44,12 @@ echo "DEEPSEC_PAIR_API_KEY=<your pair key>" > .deepsec/.env.local
 ```
 
 Then jump to the coding-agent bootstrap below. When running scan / process / revalidate
-from inside `.deepsec/`, pin the PAIR model:
+from inside `.deepsec/`, deepsec auto-routes to PAIR using `claude-opus-4-6-v1:rsn`
+(forced while `DEEPSEC_PAIR_API_KEY` is set; passing `--model` prints a
+warning and is ignored):
 
 ```bash
-pnpm deepsec process --project-id my-app --agent claude --model claude-opus-4-6-v1:rsn
+pnpm deepsec process --project-id my-app --agent claude
 ```
 
 ### Option 2 — Use the upstream npm package

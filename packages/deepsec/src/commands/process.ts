@@ -3,7 +3,7 @@ import path from "node:path";
 import { ensureProject, readProjectConfig } from "@deepsec/core";
 import { process as processRun } from "@deepsec/processor";
 import { scanFiles } from "@deepsec/scanner";
-import { defaultModelForAgent } from "../agent-defaults.js";
+import { resolveModel } from "../agent-defaults.js";
 import { resolveFiles } from "../file-sources.js";
 import { BOLD, CYAN, DIM, GREEN, RED, RESET, YELLOW } from "../formatters.js";
 import { renderPrComment } from "../pr-comment.js";
@@ -120,7 +120,7 @@ async function processStandardMode(opts: Parameters<typeof processCommand>[0]) {
   const project = readProjectConfig(projectId);
   const effectiveRoot = opts.root ?? project.rootPath;
   const agentType = resolveAgentType(opts.agent);
-  const model = opts.model ?? defaultModelForAgent(agentType);
+  const model = resolveModel(opts.model, agentType);
 
   assertAgentCredential(agentType);
 
@@ -266,7 +266,7 @@ async function processDirectMode(opts: Parameters<typeof processCommand>[0]) {
   ensureProject(projectId, rootPath);
 
   const agentType = resolveAgentType(opts.agent);
-  const model = opts.model ?? defaultModelForAgent(agentType);
+  const model = resolveModel(opts.model, agentType);
   assertAgentCredential(agentType);
 
   // Resolve the file list.
