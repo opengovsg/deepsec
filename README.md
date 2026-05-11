@@ -19,26 +19,35 @@ pointed at `https://engine.pair.gov.sg/`. Required if you want to scan
 with PAIR-hosted models like `claude-opus-4-6-v1:rsn`; the upstream npm
 package doesn't have it yet.
 
-From the parent directory of the repo you want to scan:
+Clone the fork anywhere — it's self-contained:
 
 ```bash
-git clone https://github.com/opengovsg/deepsec.git .deepsec
-cd .deepsec
+git clone https://github.com/opengovsg/deepsec.git
+cd deepsec
 pnpm install
-
-# Point at your target repo: edit deepsec.config.ts so `projects[0].root`
-# is the relative path to the code you want to scan (e.g. `../my-app`).
-# An entry for `deepsec` is checked in by default — replace or add alongside.
-
-echo "DEEPSEC_PAIR_API_KEY=<your pair key>" > .env.local
 ```
 
-Then jump straight to the coding-agent bootstrap below.
+In `.deepsec/deepsec.config.ts`, replace the default `{ id: "deepsec", root: ".." }`
+entry (it exists so deepsec can scan itself) with one pointing at the
+codebase you actually want to scan:
 
-When running scan / process / revalidate, pin the PAIR model:
+```ts
+projects: [
+  { id: "my-app", root: "/absolute/path/to/your/repo" },
+],
+```
+
+Drop your PAIR key into `.deepsec/.env.local`:
 
 ```bash
-pnpm deepsec process --project-id <id> --agent claude --model claude-opus-4-6-v1:rsn
+echo "DEEPSEC_PAIR_API_KEY=<your pair key>" > .deepsec/.env.local
+```
+
+Then jump to the coding-agent bootstrap below. When running scan / process / revalidate
+from inside `.deepsec/`, pin the PAIR model:
+
+```bash
+pnpm deepsec process --project-id my-app --agent claude --model claude-opus-4-6-v1:rsn
 ```
 
 ### Option 2 — Use the upstream npm package
