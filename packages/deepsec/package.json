@@ -48,6 +48,6 @@
     "commander": "^13.0.0",
     "dotenv": "^16.4.0",
     "dts-bundle-generator": "^9.5.1",
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.28.1"
   }
 }
